@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cricket Auction</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css">
+</head>
+<body class="p-4">
+
+<h1>Cricket Auction</h1>
+
+{% if main_auction_over %}
+<h4 class="text-info">Phase: Unsold Auction</h4>
+{% else %}
+<h4 class="text-success">Phase: Main Auction</h4>
+{% endif %}
+
+{% if player %}
+<div class="card mb-4">
+    <div class="card-body">
+        <h3>{{ player.name }}</h3>
+        <p>
+            Age: {{ player.age }} |
+            Role: {{ player.get_role_display }} |
+            Base Price: ₹{{ player.base_price }}
+        </p>
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="buy">
+
+    <div class="mb-2">
+        <select name="team_id" class="form-select">
+            {% for team in teams %}
+                {% if team_player_count.team.id >= team.max_players %}
+                    <option disabled>
+                        {{ team.name }} (Max players reached)
+                    </option>
+                {% else %}
+                    <option value="{{ team.id }}">
+                        {{ team.name }} (₹{{ team.remaining_purse }})
+                    </option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+
+    <input type="number" name="bid_amount"
+           class="form-control mb-2"
+           value="{{ player.base_price }}"
+           min="{{ player.base_price }}">
+
+    <button class="btn btn-success">Buy Player</button>
+</form>
+
+{% if not main_auction_over %}
+<form method="post" class="mt-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="unsold">
+    <button class="btn btn-warning">Move to Unsold</button>
+</form>
+{% endif %}
+
+{% else %}
+<h3>Auction Completed</h3>
+{% endif %}
+
+<hr>
+
+<h2>Teams</h2>
+<table class="table table-bordered">
+<tr>
+    <th>Team</th>
+    <th>Remaining Purse</th>
+    <th>Players Bought</th>
+</tr>
+
+{% for team in teams %}
+<tr>
+    <td>{{ team.name }}</td>
+    <td>₹{{ team.remaining_purse }}</td>
+    <td>
+        {% if purchases %}
+            {% for p in purchases %}
+                {% if p.team.id == team.id %}
+                    {{ p.player.name }} (₹{{ p.buy_price }})<br>
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <span class="text-muted">No players bought yet</span>
+        {% endif %}
+    </td>
+</tr>
+{% endfor %}
+</table>
+
+<h2>Unsold Players</h2>
+<ul>
+{% for p in unsold_players %}
+    <li>{{ p.name }} (₹{{ p.base_price }})</li>
+{% empty %}
+    <li>No unsold players yet</li>
+{% endfor %}
+</ul>
+
+</body>
+</html>
